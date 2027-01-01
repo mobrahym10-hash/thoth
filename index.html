@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>تحوت · THOTH — لوحة الإدارة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f1ede4;
+    --surface: #fbf9f4;
+    --ink: #11110f;
+    --muted: #625f57;
+    --line: #d4cec0;
+    --accent: #c81e1e;
+    --paper: #ffffff;
+    --paper-ink: #11110f;
+    --mh-bg: #11110f;
+    --mh-fg: #fbf9f4;
+    --ok: #15803d;
+    --warn: #b45309;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Cairo", system-ui, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "IBM Plex Mono", monospace; direction: ltr; unicode-bidi: embed; }
+  .display { font-family: "Oswald", sans-serif; letter-spacing: 0.04em; }
+
+  /* Layout */
+  .app {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 18px 16px 56px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 16px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand-ar { font-size: 28px; font-weight: 800; line-height: 1; }
+  .brand-en { font-size: 15px; font-weight: 700; color: var(--muted); }
+  .status-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border: 1.5px solid var(--ink);
+    background: var(--surface);
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #a8a29e;
+  }
+  .dot.ok { background: var(--ok); }
+  .dot.err { background: var(--accent); }
+
+  /* Navigation */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .tab-btn {
+    cursor: pointer;
+    border: 1.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: "Cairo", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab-btn:hover { background: #e5dfd1; }
+  .tab-btn.active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .box {
+    background: var(--surface);
+    border: 1.5px solid var(--ink);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .box-title {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .box-sub {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Forms & Controls */
+  .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) {
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font-family: "Cairo", sans-serif;
+    font-size: 13px;
+    outline: none;
+  }
+  .field textarea { min-height: 110px; resize: vertical; }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus { border-color: var(--ink); }
+
+  .btn {
+    cursor: pointer;
+    border: 1.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: "Cairo", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: #e5dfd1; }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.primary:hover { opacity: 0.9; }
+  .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 18px;
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1.5px solid #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Empty State */
+  .empty {
+    text-align: center;
+    padding: 36px 18px;
+    border: 1.5px dashed var(--line);
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* Bank Table */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: right;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 700;
+    background: rgba(17, 17, 15, 0.04);
+  }
+  .chip {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 8px;
+    border: 1px solid var(--ink);
+    background: #fff;
+  }
+
+  /* Chat */
+  .chat-log {
+    background: #fff;
+    border: 1.5px solid var(--line);
+    padding: 12px;
+    min-height: 220px;
+    max-height: 380px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .msg {
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    font-size: 13px;
+    white-space: pre-wrap;
+    max-width: 88%;
+  }
+  .msg.user {
+    align-self: flex-start;
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .msg.ai {
+    align-self: flex-end;
+    background: var(--surface);
+  }
+
+  /* Print Preview Area */
+  .print-sheet {
+    background: var(--paper);
+    color: var(--paper-ink);
+    border: 1.5px solid var(--ink);
+    padding: 20px;
+    min-height: 180px;
+  }
+  .print-q {
+    border: 1.5px solid var(--paper-ink);
+    margin-bottom: 14px;
+    break-inside: avoid;
+    direction: ltr;
+    text-align: left;
+  }
+  .print-q-head {
+    background: var(--mh-bg);
+    color: var(--mh-fg);
+    padding: 6px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .print-q-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .print-q-body { padding: 12px; }
+  .ans-frame {
+    border: 1.5px solid var(--paper-ink);
+    min-height: 60px;
+    margin-top: 8px;
+    padding: 8px 10px;
+  }
+
+  /* Result Card */
+  .result-pre {
+    background: #141412;
+    color: #e7e5e4;
+    padding: 12px;
+    font-size: 12px;
+    overflow-x: auto;
+    direction: ltr;
+    text-align: left;
+    margin: 0;
+  }
+
+  .preview-img {
+    max-width: 100%;
+    max-height: 220px;
+    border: 1.5px solid var(--line);
+    margin-top: 8px;
+    display: none;
+  }
+
+  @media print {
+    body { background: #fff; }
+    .topbar, .tabs, .no-print, .toast { display: none !important; }
+    .app { padding: 0; max-width: none; }
+    .panel { display: none !important; }
+    #panel-print { display: block !important; }
+    .box { border: none; padding: 0; margin: 0; background: #fff; }
+    .print-sheet { border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-ar">تحوت</span>
+      <span class="brand-en display">THOTH · BASE</span>
+    </div>
+    <span class="status-pill" id="connPill">
+      <span class="dot" id="connDot"></span>
+      <span id="connText">غير متصل — اضبط الإعدادات</span>
+    </span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="أقسام لوحة الإدارة">
+    <button class="tab-btn active" data-tab="settings" type="button">1. الإعدادات والذوق</button>
+    <button class="tab-btn" data-tab="copilot" type="button">2. شات الوكيل والتفريغ</button>
+    <button class="tab-btn" data-tab="bank" type="button">3. البنك والمنظم</button>
+    <button class="tab-btn" data-tab="print" type="button">4. استوديو الطباعة</button>
+    <button class="tab-btn" data-tab="grade" type="button">5. غرفة التصحيح</button>
+  </nav>
+
+  <!-- TAB 1: SETTINGS & VISUAL DNA -->
+  <section class="panel active" id="panel-settings">
+    <div class="box">
+      <h2 class="box-title">ربط الـ Backend وقاعدة البيانات</h2>
+      <p class="box-sub">البيانات بتتحفظ في متصفحك فقط (`localStorage`) — أبدًا لا تضع مفتاح `GEMINI_API_KEY` أو `service_role` هنا.</p>
+      <div class="grid-2">
+        <div class="field">
+          <label for="cfgWorkerUrl">رابط Cloudflare Worker</label>
+          <input id="cfgWorkerUrl" type="url" class="mono" placeholder="https://thoth-api.yourname.workers.dev" />
+        </div>
+        <div class="field">
+          <label for="cfgAdminToken">كلمة السر الاختيارية (`THOTH_ADMIN_TOKEN`)</label>
+          <input id="cfgAdminToken" type="password" class="mono" placeholder="اتركها فاضية لو مش ضايفها" />
+        </div>
+        <div class="field">
+          <label for="cfgSupaUrl">Supabase Project URL</label>
+          <input id="cfgSupaUrl" type="url" class="mono" placeholder="https://xxxxxx.supabase.co" />
+        </div>
+        <div class="field">
+          <label for="cfgSupaAnon">Supabase `anon` / `publishable` Key</label>
+          <input id="cfgSupaAnon" type="password" class="mono" placeholder="eyJ..." />
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn primary" id="saveCfgBtn" type="button">حفظ الإعدادات</button>
+        <button class="btn" id="testConnBtn" type="button">اختبار الاتصال</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2 class="box-title">التغذية البصرية (Visual DNA Extractor)</h2>
+      <p class="box-sub">ارفع أي صورة مرجعية تعجبك + ملاحظتك، والوكيل هيستخلص الألوان والتباين ويطبّقها لايف لتجربتها.</p>
+      <div class="grid-2">
+        <div class="field">
+          <label for="styleImgInp">صورة مرجعية</label>
+          <input id="styleImgInp" type="file" accept="image/*" />
+          <img id="stylePreview" class="preview-img" alt="معاينة المرجع البصري" />
+        </div>
+        <div class="field">
+          <label for="styleNoteInp">إيه اللي عجبك أو عايز نتجنبه؟</label>
+          <textarea id="styleNoteInp" placeholder="مثلاً: عجبني التباين الهادئ والفراغات الواسعة للورق الداخلي..."></textarea>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn primary" id="extractStyleBtn" type="button">استخلاص الـ Design DNA وتطبيقه</button>
+        <button class="btn" id="resetThemeBtn" type="button">رجوع للباليت الافتراضي</button>
+      </div>
+      <pre class="result-pre mono" id="styleOut" style="display:none;margin-top:12px;"></pre>
+    </div>
+  </section>
+
+  <!-- TAB 2: AI CO-PILOT & INGEST -->
+  <section class="panel" id="panel-copilot">
+    <div class="grid-2">
+      <div class="box">
+        <h2 class="box-title">شات الوكيل</h2>
+        <div class="chat-log" id="chatLog">
+          <div class="msg ai">أهلاً — البيز فاضي وجاهز. اربط الـ Worker من الإعدادات وبعدها اسألني أو ابدأ بتفريغ أول محاضرة.</div>
+        </div>
+        <div class="row">
+          <input id="chatInp" type="text" style="flex:1;padding:8px 10px;border:1.5px solid var(--line);font-family:Cairo,sans-serif;" placeholder="اكتب سؤالك أو طلبك..." />
+          <button class="btn primary" id="chatSendBtn" type="button">إرسال</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2 class="box-title">تفريغ محاضرة ← حفظ في البنك</h2>
+        <p class="box-sub">الصق نص المحاضرة أو السلايدات، والوكيل هيحوّلها لبنود منظمة بأكواد الشفرة الخطية.</p>
+        <div class="grid-3">
+          <div class="field">
+            <label for="ingSubj">المادة</label>
+            <select id="ingSubj">
+              <option value="HIS">HIS · Histology</option>
+              <option value="ANA">ANA · Anatomy</option>
+              <option value="EMB">EMB · Embryology</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ingLec">رقم المحاضرة</label>
+            <input id="ingLec" type="number" min="1" max="99" value="1" />
+          </div>
+          <div class="field">
+            <label for="ingTitle">عنوان المحاضرة (EN)</label>
+            <input id="ingTitle" type="text" placeholder="e.g. Bone Tissue" />
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label for="ingText">محتوى المحاضرة</label>
+          <textarea id="ingText" placeholder="الصق النص هنا (عربي أو إنجليزي)..."></textarea>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" id="ingestBtn" type="button">تحويل إلى JSON</button>
+          <button class="btn accent" id="saveIngestedBtn" type="button" disabled>حفظ في Supabase</button>
+        </div>
+        <pre class="result-pre mono" id="ingestOut" style="display:none;margin-top:10px;max-height:220px;overflow:auto;"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BANK -->
+  <section class="panel" id="panel-bank">
+    <div class="box">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <h2 class="box-title" style="margin:0;">البنك والمنظم</h2>
+        <div class="row">
+          <select id="bankFilterType" style="padding:6px 10px;border:1.5px solid var(--line);font-family:Cairo,sans-serif;">
+            <option value="">كل الأنواع</option>
+            <option value="mcq">MCQ</option>
+            <option value="fill">Fill-in</option>
+            <option value="essay">Essay</option>
+            <option value="flashcard">Flashcard</option>
+            <option value="explanation">Explanation</option>
+          </select>
+          <button class="btn primary" id="refreshBankBtn" type="button">تحديث من Supabase</button>
+        </div>
+      </div>
+      <div id="bankBody">
+        <div class="empty">البنك فاضي حاليًا (البيز النضيف). اربط Supabase أو فرّغ أول محاضرة من تبويب «شات الوكيل».</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: PRINT STUDIO -->
+  <section class="panel" id="panel-print">
+    <div class="box no-print">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h2 class="box-title" style="margin:0;">استوديو الطباعة (بدون QR)</h2>
+          <p class="box-sub" style="margin:2px 0 0;">بيعرض البنود المحددة من البنك مع الخط المشفّر (`Dash-Tick`) جاهزة للطباعة A4.</p>
+        </div>
+        <div class="row">
+          <select id="printModeSel" style="padding:6px 10px;border:1.5px solid var(--line);font-family:Cairo,sans-serif;">
+            <option value="print_safe">Print-Safe (موفر للحبر)</option>
+            <option value="ink_heavy">Ink-Heavy (عرض/أغلفة)</option>
+          </select>
+          <button class="btn" id="renderPrintBtn" type="button">توليد المعاينة</button>
+          <button class="btn primary" id="doPrintBtn" type="button">طباعة / PDF</button>
+        </div>
+      </div>
+    </div>
+    <div class="print-sheet" id="printSheet">
+      <div class="empty">لا توجد بنود محددة للطباعة بعد. بعد حفظ أسئلة في البنك، اختَرها من هناك واضغط «توليد المعاينة».</div>
+    </div>
+  </section>
+
+  <!-- TAB 5: GRADING DESK -->
+  <section class="panel" id="panel-grade">
+    <div class="box">
+      <h2 class="box-title">غرفة التصحيح الآلي (Vision AI)</h2>
+      <p class="box-sub">ارفع صورة مربع إجابة (أو صوّرها بكاميرا الموبايل)، والـ Worker هيقرأ الشفرة الخطية/الكود ويقارن الإجابة بنموذج Supabase.</p>
+      <div class="grid-2">
+        <div class="field">
+          <label for="gradeImgInp">صورة ورقة / مربع الإجابة</label>
+          <input id="gradeImgInp" type="file" accept="image/*" capture="environment" />
+          <img id="gradePreview" class="preview-img" alt="معاينة صورة الإجابة" />
+        </div>
+        <div class="field">
+          <label for="gradeKnownCode">كود رقمي يدوي (اختياري لو الصورة مهزوزة)</label>
+          <input id="gradeKnownCode" type="text" class="mono" placeholder="مثال: 144146" />
+          <div class="row" style="margin-top:12px;">
+            <button class="btn primary" id="gradeRunBtn" type="button">تصحيح الآن</button>
+          </div>
+        </div>
+      </div>
+      <pre class="result-pre mono" id="gradeOut" style="display:none;margin-top:12px;"></pre>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const CFG_KEY = "thoth_base_config_v1";
+  let config = { workerUrl: "", adminToken: "", supaUrl: "", supaAnon: "" };
+  let lastIngested = null;
+  let bankItems = [];
+  let selectedForPrint = new Set();
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function loadConfig() {
+    try {
+      const raw = localStorage.getItem(CFG_KEY);
+      if (raw) config = { ...config, ...JSON.parse(raw) };
+    } catch {}
+    document.getElementById("cfgWorkerUrl").value = config.workerUrl || "";
+    document.getElementById("cfgAdminToken").value = config.adminToken || "";
+    document.getElementById("cfgSupaUrl").value = config.supaUrl || "";
+    document.getElementById("cfgSupaAnon").value = config.supaAnon || "";
+  }
+
+  function saveConfig() {
+    config = {
+      workerUrl: document.getElementById("cfgWorkerUrl").value.trim().replace(/\/$/, ""),
+      adminToken: document.getElementById("cfgAdminToken").value.trim(),
+      supaUrl: document.getElementById("cfgSupaUrl").value.trim().replace(/\/$/, ""),
+      supaAnon: document.getElementById("cfgSupaAnon").value.trim(),
+    };
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(config)); } catch {}
+    toast("تم حفظ الإعدادات محليًا");
+  }
+
+  function setStatus(ok, text) {
+    const dot = document.getElementById("connDot");
+    dot.classList.toggle("ok", ok === true);
+    dot.classList.toggle("err", ok === false);
+    document.getElementById("connText").textContent = text;
+  }
+
+  function workerHeaders() {
+    const h = { "Content-Type": "application/json" };
+    if (config.adminToken) h["X-Thoth-Token"] = config.adminToken;
+    return h;
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || "");
+        const base64 = res.split(",")[1] || "";
+        resolve({ mime_type: file.type || "image/jpeg", base64, dataUrl: res });
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function dashTickSVG(payloadDigits, fg = "#fbf9f4", accent = "#c81e1e") {
+    const clean = String(payloadDigits || "101010").replace(/\D/g, "");
+    const bits = clean.split("").map(d => parseInt(d, 10).toString(2).padStart(4, "0")).join("");
+    let x = 0;
+    const parts = [`<rect x="0" y="1" width="2.5" height="7" fill="${accent}" />`];
+    x += 6;
+    for (const b of bits) {
+      const w = b === "1" ? 9 : 3.5;
+      parts.push(`<rect x="${x}" y="3.5" width="${w}" height="2" rx="0.4" fill="${fg}" />`);
+      x += w + 3.8;
+    }
+    parts.push(`<rect x="${x}" y="1" width="2.5" height="7" fill="${accent}" />`);
+    x += 3;
+    return `<svg viewBox="0 0 ${Math.ceil(x)} 9" style="width:100%;height:9px;display:block;" preserveAspectRatio="xMidYMid meet">${parts.join("")}</svg>`;
+  }
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("panel-" + btn.getAttribute("data-tab")).classList.add("active");
+    });
+  });
+
+  // Settings
+  document.getElementById("saveCfgBtn").addEventListener("click", saveConfig);
+  document.getElementById("testConnBtn").addEventListener("click", async () => {
+    saveConfig();
+    if (!config.workerUrl) {
+      setStatus(false, "أضف رابط Worker أولًا");
+      return toast("أضف رابط Cloudflare Worker أولًا");
+    }
+    try {
+      const res = await fetch(`${config.workerUrl}/health`);
+      const data = await res.json();
+      if (data.ok) {
+        setStatus(true, "متصل بـ thoth-worker");
+        toast("الاتصال شغال تمام ✓");
+      } else {
+        setStatus(false, "استجابة غير متوقعة");
+      }
+    } catch (e) {
+      setStatus(false, "تعذر الاتصال بالـ Worker");
+      toast("تأكد من رابط Worker والـ CORS");
+    }
+  });
+
+  // Image previews
+  function bindPreview(inputId, imgId) {
+    document.getElementById(inputId).addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      const img = document.getElementById(imgId);
+      if (!file) { img.style.display = "none"; return; }
+      const { dataUrl } = await fileToBase64(file);
+      img.src = dataUrl;
+      img.style.display = "block";
+    });
+  }
+  bindPreview("styleImgInp", "stylePreview");
+  bindPreview("gradeImgInp", "gradePreview");
+
+  // Visual DNA extractor
+  document.getElementById("extractStyleBtn").addEventListener("click", async () => {
+    if (!config.workerUrl) return toast("اضبط رابط الـ Worker أولًا");
+    const file = document.getElementById("styleImgInp").files?.[0];
+    const user_note = document.getElementById("styleNoteInp").value.trim();
+    if (!file && !user_note) return toast("ارفع صورة أو اكتب ملاحظة");
+    const out = document.getElementById("styleOut");
+    out.style.display = "block";
+    out.textContent = "جاري التحليل...";
+    try {
+      const imgData = file ? await fileToBase64(file) : {};
+      const res = await fetch(`${config.workerUrl}/style/extract`, {
+        method: "POST",
+        headers: workerHeaders(),
+        body: JSON.stringify({
+          image_base64: imgData.base64,
+          mime_type: imgData.mime_type,
+          user_note,
+        }),
+      });
+      const data = await res.json();
+      out.textContent = JSON.stringify(data, null, 2);
+      const dna = data.dna;
+      if (dna) {
+        const root = document.documentElement.style;
+        if (dna.paper) root.setProperty("--paper", dna.paper);
+        if (dna.ink) root.setProperty("--paper-ink", dna.ink);
+        if (dna.accent) root.setProperty("--accent", dna.accent);
+        if (dna.masthead_bg) root.setProperty("--mh-bg", dna.masthead_bg);
+        if (dna.masthead_fg) root.setProperty("--mh-fg", dna.masthead_fg);
+        toast(`تم تطبيق الستايل: ${dna.label_ar || "جديد"}`);
+      }
+    } catch (e) {
+      out.textContent = "Error: " + e.message;
+    }
+  });
+
+  document.getElementById("resetThemeBtn").addEventListener("click", () => {
+    document.documentElement.removeAttribute("style");
+    toast("رجعت للباليت الافتراضي");
+  });
+
+  // Chat
+  function appendMsg(role, text) {
+    const log = document.getElementById("chatLog");
+    const div = document.createElement("div");
+    div.className = `msg ${role}`;
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  document.getElementById("chatSendBtn").addEventListener("click", async () => {
+    const inp = document.getElementById("chatInp");
+    const message = inp.value.trim();
+    if (!message) return;
+    if (!config.workerUrl) return toast("اضبط رابط الـ Worker أولًا");
+    appendMsg("user", message);
+    inp.value = "";
+    try {
+      const res = await fetch(`${config.workerUrl}/chat`, {
+        method: "POST",
+        headers: workerHeaders(),
+        body: JSON.stringify({ message }),
+      });
+      const data = await res.json();
+      appendMsg("ai", data.text || data.error || "بدون رد");
+    } catch (e) {
+      appendMsg("ai", "خطأ اتصال: " + e.message);
+    }
+  });
+
+  // Ingest & Save to Bank
+  document.getElementById("ingestBtn").addEventListener("click", async () => {
+    if (!config.workerUrl) return toast("اضبط رابط الـ Worker أولًا");
+    const raw_text = document.getElementById("ingText").value.trim();
+    if (!raw_text) return toast("الصق محتوى المحاضرة الأول");
+    const subject_code = document.getElementById("ingSubj").value;
+    const lecture_num = Number(document.getElementById("ingLec").value) || 1;
+    const out = document.getElementById("ingestOut");
+    out.style.display = "block";
+    out.textContent = "جاري التفريغ...";
+    try {
+      const res = await fetch(`${config.workerUrl}/ingest`, {
+        method: "POST",
+        headers: workerHeaders(),
+        body: JSON.stringify({ subject_code, lecture_num, raw_text }),
+      });
+      const data = await res.json();
+      if (data.parsed && Array.isArray(data.parsed.items)) {
+        lastIngested = {
+          subject_code,
+          lecture_num,
+          lecture_title_en: document.getElementById("ingTitle").value.trim(),
+          items: data.parsed.items,
+        };
+        document.getElementById("saveIngestedBtn").disabled = false;
+        out.textContent = JSON.stringify(lastIngested, null, 2);
+        toast(`جاهز للحفظ (${lastIngested.items.length} بند)`);
+      } else {
+        out.textContent = JSON.stringify(data, null, 2);
+      }
+    } catch (e) {
+      out.textContent = "Error: " + e.message;
+    }
+  });
+
+  document.getElementById("saveIngestedBtn").addEventListener("click", async () => {
+    if (!lastIngested || !config.workerUrl) return;
+    try {
+      const res = await fetch(`${config.workerUrl}/bank/save`, {
+        method: "POST",
+        headers: workerHeaders(),
+        body: JSON.stringify(lastIngested),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        toast(`تم الحفظ في Supabase (${data.count} بند) ✓`);
+        document.getElementById("saveIngestedBtn").disabled = true;
+      } else {
+        toast(data.error || "فشل الحفظ");
+      }
+    } catch (e) {
+      toast("خطأ اتصال: " + e.message);
+    }
+  });
+
+  // Bank
+  function renderBank() {
+    const body = document.getElementById("bankBody");
+    const typeFilter = document.getElementById("bankFilterType").value;
+    const rows = typeFilter ? bankItems.filter(i => i.type === typeFilter) : bankItems;
+    if (!rows.length) {
+      body.innerHTML = `<div class="empty">لا توجد بنود مطابقة حاليًا.</div>`;
+      return;
+    }
+    body.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>طباعة</th>
+              <th>الكود</th>
+              <th>النوع</th>
+              <th>المحتوى</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(item => `
+              <tr>
+                <td><input type="checkbox" data-pick="${item.id}" ${selectedForPrint.has(item.id) ? "checked" : ""} /></td>
+                <td class="mono" style="font-size:11px;">${item.human_code}<br><span style="color:var(--muted);">${item.line_code_payload}</span></td>
+                <td><span class="chip">${item.type}</span></td>
+                <td dir="ltr" style="text-align:left;">${String(item.prompt_en || "").slice(0, 110)}</td>
+                <td>${item.status}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
+    body.querySelectorAll("[data-pick]").forEach(cb => {
+      cb.addEventListener("change", () => {
+        const id = cb.getAttribute("data-pick");
+        if (cb.checked) selectedForPrint.add(id);
+        else selectedForPrint.delete(id);
+      });
+    });
+  }
+
+  document.getElementById("refreshBankBtn").addEventListener("click", async () => {
+    if (!config.supaUrl || !config.supaAnon) {
+      return toast("أضف Supabase URL و anon Key من الإعدادات");
+    }
+    try {
+      const res = await fetch(`${config.supaUrl}/rest/v1/content_items?select=*&order=created_at.desc&limit=100`, {
+        headers: {
+          apikey: config.supaAnon,
+          Authorization: `Bearer ${config.supaAnon}`,
+        },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      bankItems = await res.json();
+      renderBank();
+      toast(`تم تحميل ${bankItems.length} بند`);
+    } catch (e) {
+      toast("تعذر قراءة البنك: " + e.message);
+    }
+  });
+  document.getElementById("bankFilterType").addEventListener("change", renderBank);
+
+  // Print Studio
+  document.getElementById("renderPrintBtn").addEventListener("click", () => {
+    const sheet = document.getElementById("printSheet");
+    const items = bankItems.filter(i => selectedForPrint.has(i.id));
+    if (!items.length) {
+      sheet.innerHTML = `<div class="empty">حدد بند واحد على الأقل من تبويب «البنك والمنظم».</div>`;
+      return;
+    }
+    const mode = document.getElementById("printModeSel").value;
+    const mhBg = mode === "ink_heavy" ? "#11110f" : "#222220";
+    const mhFg = "#fbf9f4";
+    sheet.innerHTML = items.map(item => `
+      <div class="print-q">
+        <div class="print-q-head" style="background:${mhBg};color:${mhFg};">
+          <div class="print-q-head-row mono">
+            <span>${item.human_code} · ${item.type.toUpperCase()}</span>
+            <span>REF ${item.line_code_payload}</span>
+          </div>
+          ${dashTickSVG(item.line_code_payload, mhFg, "#dc1f26")}
+        </div>
+        <div class="print-q-body">
+          <div style="font-weight:600;font-size:13px;">${item.prompt_en || ""}</div>
+          ${item.prompt_ar_hint ? `<div dir="rtl" style="text-align:right;font-size:12px;color:#555;margin-top:4px;">${item.prompt_ar_hint}</div>` : ""}
+          <div class="ans-frame">
+            ${item.type === "mcq"
+              ? `<div style="display:flex;gap:18px;font-weight:700;font-size:12px;"><span>◯ A</span><span>◯ B</span><span>◯ C</span><span>◯ D</span></div>`
+              : `<div style="height:44px;"></div>`}
+          </div>
+        </div>
+      </div>`).join("");
+  });
+  document.getElementById("doPrintBtn").addEventListener("click", () => window.print());
+
+  // Grading Desk
+  document.getElementById("gradeRunBtn").addEventListener("click", async () => {
+    if (!config.workerUrl) return toast("اضبط رابط الـ Worker أولًا");
+    const file = document.getElementById("gradeImgInp").files?.[0];
+    if (!file) return toast("اختر صورة مربع الإجابة الأول");
+    const known = document.getElementById("gradeKnownCode").value.trim() || null;
+    const out = document.getElementById("gradeOut");
+    out.style.display = "block";
+    out.textContent = "جاري التصحيح...";
+    try {
+      const { base64, mime_type } = await fileToBase64(file);
+      const res = await fetch(`${config.workerUrl}/grade`, {
+        method: "POST",
+        headers: workerHeaders(),
+        body: JSON.stringify({ image_base64: base64, mime_type, known_line_code: known }),
+      });
+      const data = await res.json();
+      out.textContent = JSON.stringify(data, null, 2);
+      toast(data.ok ? "تم التصحيح ✓" : "محتاج مراجعة يدوية");
+    } catch (e) {
+      out.textContent = "Error: " + e.message;
+    }
+  });
+
+  loadConfig();
+</script>
+</body>
+</html>
